@@ -1,6 +1,9 @@
 const app = document.getElementById('app');
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const fmtDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+// Russian plural: plural(5, ['день', 'дня', 'дней'])
+const plural = (n, [one, few, many]) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 
 let data = { site: {}, albums: [] };
 
@@ -36,24 +39,24 @@ function together(startIso) {
 function home() {
   const { site, albums } = data;
   const t = site.together ? together(site.together) : null;
-  const unit = (n, one) => `<div><b>${n}</b><small>${one}${n === 1 ? '' : 's'}</small></div>`;
+  const unit = (n, forms) => `<div><b>${n}</b><small>${plural(n, forms)}</small></div>`;
 
   app.innerHTML = `
     <header class="hero fade-in">
-      ${site.together ? `<p class="eyebrow">since ${fmtDate(site.together)}</p>` : ''}
-      <h1>${esc(site.headline || 'Us')}</h1>
+      ${site.together ? `<p class="eyebrow">вместе с ${fmtDate(site.together)}</p>` : ''}
+      <h1>${esc(site.headline || 'Мы')}</h1>
       ${site.subtitle ? `<p class="sub">${esc(site.subtitle)}</p>` : ''}
       ${t ? `
-        <div class="counter">${t.y ? unit(t.y, 'year') : ''}${unit(t.m, 'month')}${unit(t.d, 'day')}</div>
-        <p class="counter-total">${t.totalDays.toLocaleString('en-GB')} days of us, and counting</p>` : ''}
+        <div class="counter">${t.y ? unit(t.y, ['год', 'года', 'лет']) : ''}${unit(t.m, ['месяц', 'месяца', 'месяцев'])}${unit(t.d, ['день', 'дня', 'дней'])}</div>
+        <p class="counter-total">${t.totalDays.toLocaleString('ru-RU')} ${plural(t.totalDays, ['день', 'дня', 'дней'])} вместе, и это только начало</p>` : ''}
     </header>
 
     ${site.loveNote ? `<section class="note fade-in"><p>${esc(site.loveNote)}</p></section>` : ''}
 
     <section class="albums" id="albums">
-      <h2 class="section-title">Our moments</h2>
+      <h2 class="section-title">Наши моменты</h2>
       ${albums.length ? `<div class="grid">${albums.map(card).join('')}</div>`
-        : `<p class="empty">Our photos are on their way… ♡</p>`}
+        : `<p class="empty">Наши фотографии скоро появятся… ♡</p>`}
     </section>
     ${footer()}`;
 }
@@ -65,7 +68,7 @@ function card(a) {
       <div class="meta">
         <h3>${esc(a.title)}</h3>
         ${a.date ? `<div class="date">${fmtDate(a.date)}</div>` : ''}
-        <span class="count">${a.count} ${a.count === 1 ? 'memory' : 'memories'}</span>
+        <span class="count">${a.count} ${plural(a.count, ['воспоминание', 'воспоминания', 'воспоминаний'])}</span>
       </div>
     </a>`;
 }
@@ -73,26 +76,26 @@ function card(a) {
 function album(a) {
   app.innerHTML = `
     <header class="album-head fade-in">
-      <a class="back" href="#/">← all our moments</a>
+      <a class="back" href="#/">← все наши моменты</a>
       <h1>${esc(a.title)}</h1>
       ${a.date ? `<p class="date">${fmtDate(a.date)}</p>` : ''}
       ${a.note ? `<p class="album-note">${esc(a.note)}</p>` : ''}
     </header>
     <section class="masonry">
       ${a.items.map((it, i) => `
-        <button data-i="${i}" aria-label="Open ${it.type} ${i + 1}">
+        <button data-i="${i}" aria-label="Открыть ${it.type === 'video' ? 'видео' : 'фото'} ${i + 1}">
           ${it.type === 'video'
             ? `<video src="${it.src}#t=0.1" preload="metadata" muted playsinline></video><span class="play">▶</span>`
             : `<img src="${it.thumb}" alt="" loading="lazy" decoding="async" ${it.w ? `width="${it.w}" height="${it.h}"` : ''} onload="this.classList.add('loaded')">`}
         </button>`).join('')}
-      ${a.items.length ? '' : '<p class="empty">No photos here yet ♡</p>'}
+      ${a.items.length ? '' : '<p class="empty">Здесь пока нет фотографий ♡</p>'}
     </section>
     ${footer()}`;
   app.querySelectorAll('.masonry button').forEach((b) => b.addEventListener('click', () => lightbox.open(a.items, +b.dataset.i)));
   app.querySelectorAll('.masonry img').forEach((img) => img.complete && img.classList.add('loaded'));
 }
 
-const footer = () => `<footer><span class="heart">♥</span> ${esc(data.site.footer || '')} <span class="heart">♥</span><br><a href="/__logout">log out</a></footer>`;
+const footer = () => `<footer><span class="heart">♥</span> ${esc(data.site.footer || '')} <span class="heart">♥</span><br><a href="/__logout">выйти</a></footer>`;
 
 /* ---------- lightbox ---------- */
 const lightbox = (() => {
@@ -154,11 +157,11 @@ function route() {
   } else {
     home();
     window.scrollTo(0, homeScroll);
-    document.title = data.site.pageTitle || 'Us';
+    document.title = data.site.pageTitle || 'Мы';
   }
 }
 
 fetch('/data.json', { cache: 'no-cache' })
   .then((r) => r.json())
   .then((d) => { data = d; route(); window.addEventListener('hashchange', route); })
-  .catch(() => { app.innerHTML = '<p class="empty" style="padding-top:30vh">Something went wrong loading our photos. Try refreshing ♡</p>'; });
+  .catch(() => { app.innerHTML = '<p class="empty" style="padding-top:30vh">Не удалось загрузить фотографии. Попробуй обновить страницу ♡</p>'; });

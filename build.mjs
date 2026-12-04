@@ -21,9 +21,14 @@ const HEIC = /\.(heic|heif)$/i;
 const MAX_FILE = 25 * 1024 * 1024; // Cloudflare Pages per-file limit
 
 const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+// Russian -> Latin so URLs stay plain ASCII ("Наше свидание" -> "nashe-svidanie").
+const RU = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '',
+  ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
 const slugify = (s) =>
-  s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+  [...s.toLowerCase().normalize('NFC')].map((c) => RU[c] ?? c).join('')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 async function pool(items, n, fn) {
   const out = new Array(items.length);
@@ -51,7 +56,7 @@ const warnings = [];
 for (const dir of dirs) {
   const m = dir.match(/^(\d{4}-\d{2}-\d{2})[\s_-]*(.*)$/);
   const date = m ? m[1] : null;
-  const title = (m ? m[2] : dir).trim() || dir;
+  const title = ((m ? m[2] : dir).trim() || dir).normalize('NFC'); // macOS stores names decomposed
   let slug = slugify(title) || 'album';
   const n = (used.get(slug) || 0) + 1; used.set(slug, n);
   if (n > 1) slug += `-${n}`;

@@ -11,9 +11,9 @@ async function tokenFor(password) {
 }
 
 function loginPage(error) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+  const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Just for us</title>
+<title>Только для нас</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
@@ -28,9 +28,9 @@ input:focus{border-color:#c97b84;box-shadow:0 0 0 4px rgba(201,123,132,.15)}
 button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:999px;background:linear-gradient(135deg,#d98c97,#b9636f);color:#fff;font:inherit;font-size:1.15rem;font-weight:600;cursor:pointer}
 .err{color:#b9636f;margin:1rem 0 0;font-size:1rem}
 </style></head><body><form class="card" method="POST" action="/__login">
-<div class="heart">💗</div><h1>Just for us</h1><p>Whisper the secret word…</p>
-<input type="password" name="password" autocomplete="current-password" autofocus required aria-label="Password">
-<button type="submit">Open</button>${error ? '<p class="err">Not quite, try again ♡</p>' : ''}
+<div class="heart">💗</div><h1>Только для нас</h1><p>Прошепчи секретное слово…</p>
+<input type="password" name="password" autocomplete="current-password" autofocus required aria-label="Пароль">
+<button type="submit">Открыть</button>${error ? '<p class="err">Не совсем, попробуй ещё раз ♡</p>' : ''}
 </form></body></html>`;
   return new Response(html, {
     status: 401,
@@ -40,7 +40,7 @@ button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:999px;ba
 
 export async function onRequest({ request, env, next }) {
   const password = env.SITE_PASSWORD;
-  if (!password) return new Response('SITE_PASSWORD is not set.', { status: 500 });
+  if (!password) return new Response('SITE_PASSWORD не задан.', { status: 500 });
 
   const url = new URL(request.url);
   const token = await tokenFor(password);
