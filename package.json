@@ -1,0 +1,14 @@
+{
+  "name": "anastasia-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "sharp": "^0.33.5"
+  }
+}

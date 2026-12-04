@@ -1,0 +1,111 @@
+// Builds the site into dist/: copies public/, turns every folder in photos/
+// into an album (resized, EXIF/GPS stripped, thumbnails), writes dist/data.json.
+//
+// Album folder naming:  "2025-08-24 Our First Date"  -> dated album (timeline order)
+//                       "Random Cute Ones"           -> undated, listed after dated ones
+// Optional in each folder: note.txt (shown under the title), cover.jpg (album cover).
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const SRC = path.join(ROOT, 'photos');
+const PUB = path.join(ROOT, 'public');
+const OUT = path.join(ROOT, 'dist');
+
+const IMG = /\.(jpe?g|png|webp|avif|tiff?)$/i;
+const GIF = /\.gif$/i;
+const VID = /\.(mp4|webm|mov|m4v)$/i;
+const HEIC = /\.(heic|heif)$/i;
+const MAX_FILE = 25 * 1024 * 1024; // Cloudflare Pages per-file limit
+
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+const slugify = (s) =>
+  s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+
+async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); }
+  }));
+  return out;
+}
+
+await fs.rm(OUT, { recursive: true, force: true });
+await fs.cp(PUB, OUT, { recursive: true });
+const site = JSON.parse(await fs.readFile(path.join(ROOT, 'site.config.json'), 'utf8'));
+
+let dirs = [];
+try {
+  dirs = (await fs.readdir(SRC, { withFileTypes: true }))
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => d.name).sort(natural);
+} catch { /* no photos yet */ }
+
+const used = new Map();
+const albums = [];
+const warnings = [];
+
+for (const dir of dirs) {
+  const m = dir.match(/^(\d{4}-\d{2}-\d{2})[\s_-]*(.*)$/);
+  const date = m ? m[1] : null;
+  const title = (m ? m[2] : dir).trim() || dir;
+  let slug = slugify(title) || 'album';
+  const n = (used.get(slug) || 0) + 1; used.set(slug, n);
+  if (n > 1) slug += `-${n}`;
+
+  const srcDir = path.join(SRC, dir);
+  const outDir = path.join(OUT, 'photos', slug);
+  await fs.mkdir(outDir, { recursive: true });
+
+  const files = (await fs.readdir(srcDir)).filter((f) => !f.startsWith('.')).sort(natural);
+  let note = '';
+  try { note = (await fs.readFile(path.join(srcDir, 'note.txt'), 'utf8')).trim(); } catch {}
+
+  const cover = files.find((f) => /^cover\./i.test(f) && IMG.test(f));
+  const media = files.filter((f) => {
+    if (HEIC.test(f)) { warnings.push(`${dir}/${f}: HEIC is not supported by browsers, export it as JPG`); return false; }
+    return IMG.test(f) || GIF.test(f) || VID.test(f);
+  });
+  if (cover) media.splice(media.indexOf(cover), 1), media.unshift(cover);
+
+  const items = (await pool(media, 4, async (f, i) => {
+    const src = path.join(srcDir, f);
+    const id = String(i + 1).padStart(3, '0');
+    const url = `/photos/${slug}/`;
+    try {
+      if (IMG.test(f)) {
+        const img = sharp(src, { failOn: 'none' }).rotate(); // auto-orient, metadata stripped
+        const full = await img.clone().resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 84 }).toFile(path.join(outDir, `${id}.webp`));
+        await img.clone().resize({ width: 720, withoutEnlargement: true })
+          .webp({ quality: 76 }).toFile(path.join(outDir, `${id}-t.webp`));
+        return { type: 'image', src: `${url}${id}.webp`, thumb: `${url}${id}-t.webp`, w: full.width, h: full.height };
+      }
+      const { size } = await fs.stat(src);
+      if (size > MAX_FILE) { warnings.push(`${dir}/${f}: ${(size / 1048576).toFixed(1)} MB is over the 25 MB limit, skipped`); return null; }
+      const ext = path.extname(f).toLowerCase();
+      await fs.copyFile(src, path.join(outDir, id + ext));
+      if (GIF.test(f)) return { type: 'image', src: `${url}${id}${ext}`, thumb: `${url}${id}${ext}` };
+      return { type: 'video', src: `${url}${id}${ext}` };
+    } catch (e) {
+      warnings.push(`${dir}/${f}: could not be processed (${e.message})`);
+      return null;
+    }
+  })).filter(Boolean);
+
+  const coverItem = items.find((it) => it.type === 'image');
+  albums.push({ slug, title, date, note, count: items.length, cover: coverItem ? coverItem.thumb : null, items });
+  console.log(`✓ ${title} — ${items.length} item(s)`);
+}
+
+albums.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : natural(a.title, b.title)));
+
+await fs.writeFile(path.join(OUT, 'data.json'), JSON.stringify({ site, albums }));
+const index = path.join(OUT, 'index.html');
+await fs.writeFile(index, (await fs.readFile(index, 'utf8')).replace('{{TITLE}}', site.pageTitle || 'Us'));
+
+for (const w of warnings) console.warn('⚠ ' + w);
+console.log(`Built ${albums.length} album(s) into dist/`);

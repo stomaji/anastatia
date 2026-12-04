@@ -1,0 +1,34 @@
+# For Anastasia 💗
+
+A password-protected photo site. It has one album per occasion, a "time together" counter (since 24 Aug 2025) and a love note.
+
+## Adding photos
+
+1. Make one folder per occasion inside `photos/`. You choose the name:
+   - `photos/2025-08-24 Our First Date/` puts a date on the album and sorts it in timeline order.
+   - `photos/Random Cute Ones/` makes an album with no date. These come after the dated ones.
+2. Drop the photos and videos in. Supported: JPG, PNG, WEBP, GIF, MP4, MOV and WEBM.
+   - **iPhone HEIC photos must be JPG.** On the iPhone, go to Settings › Camera › Formats › Most Compatible, or export them as JPG.
+   - Videos have to be under **25 MB** each.
+3. Optional extras in each folder:
+   - `cover.jpg` is used as the album cover. Otherwise the first photo is used.
+   - `note.txt` is a short message shown under the album title.
+4. Commit and push. The site rebuilds itself in about 1 to 3 minutes.
+
+Photos are resized for the web, and their location (GPS) data is removed.
+
+## Editing text
+
+`site.config.json` holds the headline, subtitle, love note, footer and start date.
+
+## Hosting on Cloudflare Pages (free)
+
+1. Go to dash.cloudflare.com › Workers & Pages › Create › Pages › Connect to Git, and pick this repo.
+2. Use these build settings:
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Environment variables: `SITE_PASSWORD` = your secret word (mark it as encrypted), and `NODE_VERSION` = `20`
+3. Choose Save and Deploy.
+4. To add your domain, go to the project › Custom domains › Set up a domain.
+
+To change the password, change `SITE_PASSWORD` and redeploy. Everyone gets logged out.
