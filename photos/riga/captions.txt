@@ -1,1 +1,12 @@
+# Напиши подпись после двоеточия у каждого фото. Строки без текста просто не показываются.
 
+WhatsApp Image 2026-12-05 at 14.43.02 (1): 
+WhatsApp Image 2026-12-05 at 14.43.02 (4): 
+WhatsApp Image 2026-12-05 at 14.43.02: 
+WhatsApp Image 2026-12-05 at 14.43.03 (1): 
+WhatsApp Image 2026-12-05 at 14.43.03 (2): 
+WhatsApp Image 2026-12-05 at 14.43.03 (3): 
+WhatsApp Image 2026-12-05 at 14.43.03 (4): 
+WhatsApp Image 2026-12-05 at 14.43.03 (5): 
+WhatsApp Image 2026-12-05 at 14.43.03 (6): 
+WhatsApp Image 2026-12-05 at 14.43.03: 
