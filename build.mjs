@@ -123,6 +123,8 @@ for (const dir of dirs) {
 
   for (const k of captions.keys()) if (!matched.has(k)) warnings.push(`${dir}/captions.txt: no photo named "${k}"`);
 
+  if (!items.length) { warnings.push(`${dir}: no photos, album hidden`); continue; }
+
   const coverItem = items.find((it) => it.type === 'image');
   albums.push({ slug, title, date, note, count: items.length, cover: coverItem ? coverItem.thumb : null, items });
   console.log(`✓ ${title} — ${items.length} item(s)`);
