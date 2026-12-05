@@ -13,6 +13,7 @@ A password-protected photo site. It has one album per occasion, a "time together
 3. Optional extras in each folder:
    - `cover.jpg` is used as the album cover. Otherwise the first photo is used.
    - `note.txt` is a short message shown under the album title.
+   - `captions.txt` holds descriptions under photos, one line per photo: `IMG_1234.jpg: your text`. The `.jpg` part can be left out. Photos without a line get no caption.
 4. Commit and push. The site rebuilds itself in about 1 to 3 minutes.
 
 Photos are resized for the web, and their location (GPS) data is removed.

@@ -83,11 +83,14 @@ function album(a) {
     </header>
     <section class="masonry">
       ${a.items.map((it, i) => `
-        <button data-i="${i}" aria-label="Открыть ${it.type === 'video' ? 'видео' : 'фото'} ${i + 1}">
-          ${it.type === 'video'
-            ? `<video src="${it.src}#t=0.1" preload="metadata" muted playsinline></video><span class="play">▶</span>`
-            : `<img src="${it.thumb}" alt="" loading="lazy" decoding="async" ${it.w ? `width="${it.w}" height="${it.h}"` : ''} onload="this.classList.add('loaded')">`}
-        </button>`).join('')}
+        <figure class="tile">
+          <button data-i="${i}" aria-label="Открыть ${it.type === 'video' ? 'видео' : 'фото'} ${i + 1}">
+            ${it.type === 'video'
+              ? `<video src="${it.src}#t=0.1" preload="metadata" muted playsinline></video><span class="play">▶</span>`
+              : `<img src="${it.thumb}" alt="${esc(it.caption || '')}" loading="lazy" decoding="async" ${it.w ? `width="${it.w}" height="${it.h}"` : ''} onload="this.classList.add('loaded')">`}
+          </button>
+          ${it.caption ? `<figcaption>${esc(it.caption)}</figcaption>` : ''}
+        </figure>`).join('')}
       ${a.items.length ? '' : '<p class="empty">Здесь пока нет фотографий ♡</p>'}
     </section>
     ${footer()}`;
@@ -102,13 +105,16 @@ const lightbox = (() => {
   const el = document.getElementById('lightbox');
   const stage = el.querySelector('.lb-stage');
   const count = el.querySelector('.lb-count');
+  const caption = el.querySelector('.lb-caption');
   let items = [], i = 0, lastFocus = null;
 
   function show() {
     const it = items[i];
     stage.innerHTML = it.type === 'video'
       ? `<video src="${it.src}" controls autoplay playsinline></video>`
-      : `<img src="${it.src}" alt="">`;
+      : `<img src="${it.src}" alt="${esc(it.caption || '')}">`;
+    caption.textContent = it.caption || '';
+    el.classList.toggle('has-caption', !!it.caption);
     count.textContent = `${i + 1} / ${items.length}`;
     [items[i + 1], items[i - 1]].forEach((n) => { if (n && n.type === 'image') new Image().src = n.src; });
   }

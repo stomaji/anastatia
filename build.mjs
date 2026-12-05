@@ -3,7 +3,8 @@
 //
 // Album folder naming:  "2025-08-24 Our First Date"  -> dated album (timeline order)
 //                       "Random Cute Ones"           -> undated, listed after dated ones
-// Optional in each folder: note.txt (shown under the title), cover.jpg (album cover).
+// Optional in each folder: note.txt (shown under the title), cover.jpg (album cover),
+// captions.txt — one line per photo:  IMG_1234.jpg: caption text
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +70,23 @@ for (const dir of dirs) {
   let note = '';
   try { note = (await fs.readFile(path.join(srcDir, 'note.txt'), 'utf8')).trim(); } catch {}
 
+  // captions.txt: "filename: caption" per line; the extension may be left out, case is ignored.
+  const captions = new Map();
+  try {
+    for (const line of (await fs.readFile(path.join(srcDir, 'captions.txt'), 'utf8')).split(/\r?\n/)) {
+      const k = line.indexOf(':');
+      if (k > 0 && line.slice(k + 1).trim()) captions.set(line.slice(0, k).trim().normalize('NFC').toLowerCase(), line.slice(k + 1).trim());
+    }
+  } catch {}
+  const matched = new Set();
+  const captionFor = (f) => {
+    const n = f.normalize('NFC').toLowerCase();
+    const key = captions.has(n) ? n : n.replace(/\.[^.]+$/, '');
+    if (!captions.has(key)) return undefined;
+    matched.add(key);
+    return captions.get(key);
+  };
+
   const cover = files.find((f) => /^cover\./i.test(f) && IMG.test(f));
   const media = files.filter((f) => {
     if (HEIC.test(f)) { warnings.push(`${dir}/${f}: HEIC is not supported by browsers, export it as JPG`); return false; }
@@ -77,6 +95,7 @@ for (const dir of dirs) {
   if (cover) media.splice(media.indexOf(cover), 1), media.unshift(cover);
 
   const items = (await pool(media, 4, async (f, i) => {
+    const caption = captionFor(f);
     const src = path.join(srcDir, f);
     const id = String(i + 1).padStart(3, '0');
     const url = `/photos/${slug}/`;
@@ -87,19 +106,21 @@ for (const dir of dirs) {
           .webp({ quality: 84 }).toFile(path.join(outDir, `${id}.webp`));
         await img.clone().resize({ width: 720, withoutEnlargement: true })
           .webp({ quality: 76 }).toFile(path.join(outDir, `${id}-t.webp`));
-        return { type: 'image', src: `${url}${id}.webp`, thumb: `${url}${id}-t.webp`, w: full.width, h: full.height };
+        return { type: 'image', src: `${url}${id}.webp`, thumb: `${url}${id}-t.webp`, w: full.width, h: full.height, caption };
       }
       const { size } = await fs.stat(src);
       if (size > MAX_FILE) { warnings.push(`${dir}/${f}: ${(size / 1048576).toFixed(1)} MB is over the 25 MB limit, skipped`); return null; }
       const ext = path.extname(f).toLowerCase();
       await fs.copyFile(src, path.join(outDir, id + ext));
-      if (GIF.test(f)) return { type: 'image', src: `${url}${id}${ext}`, thumb: `${url}${id}${ext}` };
-      return { type: 'video', src: `${url}${id}${ext}` };
+      if (GIF.test(f)) return { type: 'image', src: `${url}${id}${ext}`, thumb: `${url}${id}${ext}`, caption };
+      return { type: 'video', src: `${url}${id}${ext}`, caption };
     } catch (e) {
       warnings.push(`${dir}/${f}: could not be processed (${e.message})`);
       return null;
     }
   })).filter(Boolean);
+
+  for (const k of captions.keys()) if (!matched.has(k)) warnings.push(`${dir}/captions.txt: no photo named "${k}"`);
 
   const coverItem = items.find((it) => it.type === 'image');
   albums.push({ slug, title, date, note, count: items.length, cover: coverItem ? coverItem.thumb : null, items });
