@@ -44,6 +44,34 @@ main { position: relative; z-index: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .hearts { display: none; } html { scroll-behavior: auto; } }
 
+/* music player */
+.player {
+  position: fixed; top: .8rem; left: 50%; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: .55rem; max-width: min(92vw, 380px);
+  padding: .35rem .5rem .35rem .35rem; border-radius: 999px;
+  background: rgba(255, 255, 255, .85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(201, 123, 132, .22); color: var(--ink);
+}
+.player[hidden] { display: none; }
+.player button { border: 0; background: none; cursor: pointer; color: var(--rose-deep); font: inherit; padding: 0; line-height: 1; }
+.pl-toggle {
+  width: 2.2rem; height: 2.2rem; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #d98c97, #b9636f) !important; color: #fff !important; font-size: .8rem !important;
+}
+.player:not(.playing) .pl-toggle { animation: pulse 2.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(201, 123, 132, .45); } 50% { box-shadow: 0 0 0 8px rgba(201, 123, 132, 0); } }
+.pl-title { font-style: italic; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pl-next { font-size: .95rem; padding: .3rem !important; opacity: .75; flex: none; }
+.pl-next:hover { opacity: 1; }
+.pl-next[hidden] { display: none; }
+.pl-bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
+.pl-bars i { width: 3px; height: 4px; background: var(--rose); border-radius: 2px; }
+.player.playing .pl-bars i { animation: bar .9s ease-in-out infinite; }
+.player.playing .pl-bars i:nth-child(2) { animation-delay: -.3s; }
+.player.playing .pl-bars i:nth-child(3) { animation-delay: -.6s; }
+@keyframes bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+@media (prefers-reduced-motion: reduce) { .player .pl-toggle, .player .pl-bars i { animation: none !important; } }
+
 /* hero */
 .hero { text-align: center; padding: 14vh 1.5rem 4rem; }
 .eyebrow { letter-spacing: .3em; text-transform: uppercase; font-size: .85rem; color: var(--ink-soft); margin: 0; }
@@ -92,7 +120,7 @@ main { position: relative; z-index: 1; }
 .empty { text-align: center; color: var(--ink-soft); font-style: italic; padding: 2rem; }
 
 /* album page */
-.album-head { text-align: center; padding: 3rem 1.5rem 2.5rem; max-width: 48rem; margin: 0 auto; }
+.album-head { text-align: center; padding: 5rem 1.5rem 2.5rem; max-width: 48rem; margin: 0 auto; }
 .back {
   display: inline-block; text-decoration: none; color: var(--rose-deep); font-size: 1.05rem; margin-bottom: 1.6rem;
   padding: .45rem 1.1rem; border-radius: 999px; background: var(--card); box-shadow: var(--shadow);

@@ -18,6 +18,7 @@ const OUT = path.join(ROOT, 'dist');
 const IMG = /\.(jpe?g|png|webp|avif|tiff?)$/i;
 const GIF = /\.gif$/i;
 const VID = /\.(mp4|webm|mov|m4v)$/i;
+const AUDIO = /\.(mp3|m4a|aac|ogg|opus|wav)$/i;
 const HEIC = /\.(heic|heif)$/i;
 const MAX_FILE = 25 * 1024 * 1024; // Cloudflare Pages per-file limit
 
@@ -129,7 +130,22 @@ for (const dir of dirs) {
 
 albums.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : natural(a.title, b.title)));
 
-await fs.writeFile(path.join(OUT, 'data.json'), JSON.stringify({ site, albums }));
+// Music: every audio file in music/, played in filename order. "01 - Song.mp3" shows as "Song".
+const music = [];
+let tracks = [];
+try { tracks = (await fs.readdir(path.join(ROOT, 'music'))).filter((f) => AUDIO.test(f) && !f.startsWith('.')).sort(natural); } catch {}
+if (tracks.length) await fs.mkdir(path.join(OUT, 'music'), { recursive: true });
+for (const [i, f] of tracks.entries()) {
+  const src = path.join(ROOT, 'music', f);
+  const { size } = await fs.stat(src);
+  if (size > MAX_FILE) { warnings.push(`music/${f}: ${(size / 1048576).toFixed(1)} MB is over the 25 MB limit, skipped`); continue; }
+  const out = `/music/${String(i + 1).padStart(2, '0')}${path.extname(f).toLowerCase()}`;
+  await fs.copyFile(src, path.join(OUT, out));
+  music.push({ src: out, title: path.parse(f).name.normalize('NFC').replace(/^\d+[\s._-]*/, '') || path.parse(f).name });
+  console.log(`♪ ${music.at(-1).title}`);
+}
+
+await fs.writeFile(path.join(OUT, 'data.json'), JSON.stringify({ site, albums, music }));
 const index = path.join(OUT, 'index.html');
 await fs.writeFile(index, (await fs.readFile(index, 'utf8')).replace('{{TITLE}}', site.pageTitle || 'Us'));
 

@@ -14,6 +14,12 @@
 </head>
 <body>
   <div class="hearts" aria-hidden="true"></div>
+  <div class="player" id="player" hidden>
+    <button class="pl-toggle" aria-label="Включить музыку"><span class="pl-icon">▶&#xFE0E;</span></button>
+    <span class="pl-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="pl-title"></span>
+    <button class="pl-next" aria-label="Следующая песня">⏭&#xFE0E;</button>
+  </div>
   <main id="app" aria-live="polite"></main>
 
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Просмотр фото">

@@ -149,6 +149,54 @@ const lightbox = (() => {
   return { open, close, get isOpen() { return !el.hidden; } };
 })();
 
+/* ---------- music player ---------- */
+function initPlayer(tracks = []) {
+  if (!tracks.length) return;
+  const el = document.getElementById('player');
+  const toggle = el.querySelector('.pl-toggle');
+  const icon = el.querySelector('.pl-icon');
+  const next = el.querySelector('.pl-next');
+  const title = el.querySelector('.pl-title');
+  const audio = new Audio();
+  audio.preload = 'none';
+  let i = 0, userPaused = false, pausedForVideo = false;
+
+  const load = (k) => { i = (k + tracks.length) % tracks.length; audio.src = tracks[i].src; title.textContent = tracks[i].title; };
+  const play = () => audio.play().catch(() => {});
+  const sync = () => {
+    el.classList.toggle('playing', !audio.paused);
+    icon.textContent = audio.paused ? '▶\uFE0E' : '❚❚';
+    toggle.setAttribute('aria-label', audio.paused ? 'Включить музыку' : 'Пауза');
+  };
+
+  load(0);
+  el.hidden = false;
+  next.hidden = tracks.length < 2;
+  audio.addEventListener('play', sync);
+  audio.addEventListener('pause', sync);
+  audio.addEventListener('ended', () => { load(i + 1); play(); });
+  toggle.addEventListener('click', () => { if (audio.paused) { userPaused = false; play(); } else { userPaused = true; audio.pause(); } });
+  next.addEventListener('click', () => { userPaused = false; load(i + 1); play(); });
+
+  // Browsers block sound until the visitor interacts: start on the first tap/click/key anywhere.
+  const kick = (e) => {
+    if (el.contains(e.target)) return;
+    ['pointerdown', 'keydown'].forEach((t) => document.removeEventListener(t, kick, true));
+    if (audio.paused && !userPaused) play();
+  };
+  ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, kick, true));
+  play(); // works right away if the browser allows it
+
+  // Pause the music while one of our videos plays, then carry on.
+  document.addEventListener('play', (e) => {
+    if (e.target.tagName === 'VIDEO' && !audio.paused) { pausedForVideo = true; audio.pause(); }
+  }, true);
+  const resume = (e) => { if (e.target.tagName === 'VIDEO' && pausedForVideo) { pausedForVideo = false; play(); } };
+  document.addEventListener('pause', resume, true);
+  document.addEventListener('ended', resume, true);
+  document.addEventListener('emptied', resume, true);
+}
+
 /* ---------- router ---------- */
 let homeScroll = 0;
 function route() {
@@ -169,5 +217,5 @@ function route() {
 
 fetch('/data.json', { cache: 'no-cache' })
   .then((r) => r.json())
-  .then((d) => { data = d; route(); window.addEventListener('hashchange', route); })
+  .then((d) => { data = d; route(); window.addEventListener('hashchange', route); initPlayer(d.music); })
   .catch(() => { app.innerHTML = '<p class="empty" style="padding-top:30vh">Не удалось загрузить фотографии. Попробуй обновить страницу ♡</p>'; });

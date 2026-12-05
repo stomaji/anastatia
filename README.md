@@ -18,6 +18,10 @@ A password-protected photo site. It has one album per occasion, a "time together
 
 Photos are resized for the web, and their location (GPS) data is removed.
 
+## Music
+
+Put songs (MP3 or M4A, under 25 MB each) in the `music/` folder. They play in filename order on a loop, so name them `01 - Song.mp3`, `02 - Other.mp3`. The number is hidden on the site. Music starts on the first tap or click, because browsers block sound before that. With no songs in the folder, the player is hidden.
+
 ## Editing text
 
 `site.config.json` holds the headline, subtitle, love note, footer and start date.
