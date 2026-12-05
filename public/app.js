@@ -37,6 +37,8 @@ function together(startIso) {
 
 /* ---------- views ---------- */
 function home() {
+  reelObserver?.disconnect();
+  document.body.classList.remove('reel-open');
   const { site, albums } = data;
   const t = site.together ? together(site.together) : null;
   const unit = (n, forms) => `<div><b>${n}</b><small>${plural(n, forms)}</small></div>`;
@@ -73,29 +75,87 @@ function card(a) {
     </a>`;
 }
 
+/* ---------- album: full-screen reel, one photo per swipe ---------- */
+let reelObserver = null;
 function album(a) {
+  document.body.classList.add('reel-open');
   app.innerHTML = `
-    <header class="album-head fade-in">
-      <a class="back" href="#/">← все наши моменты</a>
-      <h1>${esc(a.title)}</h1>
-      ${a.date ? `<p class="date">${fmtDate(a.date)}</p>` : ''}
-      ${a.note ? `<p class="album-note">${esc(a.note)}</p>` : ''}
-    </header>
-    <section class="masonry">
+    <section class="reel" tabindex="-1" aria-label="${esc(a.title)}">
+      <a class="reel-back" href="#/" aria-label="Все наши моменты">←</a>
+      <div class="reel-count" aria-hidden="true"></div>
+      <article class="slide slide-intro">
+        <div class="intro-inner">
+          <h1>${esc(a.title)}</h1>
+          ${a.date ? `<p class="date">${fmtDate(a.date)}</p>` : ''}
+          ${a.note ? `<p class="album-note">${esc(a.note)}</p>` : ''}
+          ${a.items.length ? '<p class="hint">листай вниз<span>↓</span></p>' : '<p class="album-note">Здесь пока нет фотографий ♡</p>'}
+        </div>
+      </article>
       ${a.items.map((it, i) => `
-        <figure class="tile">
-          <button data-i="${i}" aria-label="Открыть ${it.type === 'video' ? 'видео' : 'фото'} ${i + 1}">
-            ${it.type === 'video'
-              ? `<video src="${it.src}#t=0.1" preload="metadata" muted playsinline></video><span class="play">▶</span>`
-              : `<img src="${it.thumb}" alt="${esc(it.caption || '')}" loading="lazy" decoding="async" ${it.w ? `width="${it.w}" height="${it.h}"` : ''} onload="this.classList.add('loaded')">`}
-          </button>
-          ${it.caption ? `<figcaption>${esc(it.caption)}</figcaption>` : ''}
-        </figure>`).join('')}
-      ${a.items.length ? '' : '<p class="empty">Здесь пока нет фотографий ♡</p>'}
-    </section>
-    ${footer()}`;
-  app.querySelectorAll('.masonry button').forEach((b) => b.addEventListener('click', () => lightbox.open(a.items, +b.dataset.i)));
-  app.querySelectorAll('.masonry img').forEach((img) => img.complete && img.classList.add('loaded'));
+        <article class="slide slide-media" data-i="${i}">
+          ${it.type === 'video'
+            ? `<video data-src="${it.src}" playsinline loop controls preload="none"></video>`
+            : `<div class="bg" data-bg="${it.thumb}"></div><img data-src="${it.src}" alt="${esc(it.caption || '')}" decoding="async">`}
+          ${it.caption ? `<p class="cap">${esc(it.caption)}</p>` : ''}
+        </article>`).join('')}
+      ${a.items.length ? `
+      <article class="slide slide-outro">
+        <div class="intro-inner">
+          <p class="big-heart">♡</p>
+          <p class="album-note">Конец альбома</p>
+          <a class="back" href="#/">← все наши моменты</a>
+        </div>
+      </article>` : ''}
+    </section>`;
+
+  const reel = app.querySelector('.reel');
+  const count = reel.querySelector('.reel-count');
+  const slides = [...reel.querySelectorAll('.slide')];
+  const media = slides.filter((s) => s.dataset.i !== undefined);
+
+  const load = (s) => {
+    if (!s || s.dataset.loaded) return;
+    s.dataset.loaded = '1';
+    const bg = s.querySelector('.bg');
+    if (bg) bg.style.backgroundImage = `url("${bg.dataset.bg}")`;
+    const m = s.querySelector('img, video');
+    m.src = m.dataset.src;
+    if (m.tagName === 'IMG' && !m.complete) {
+      m.addEventListener('load', () => s.classList.add('ready'), { once: true });
+      m.addEventListener('error', () => s.classList.add('ready'), { once: true });
+    } else s.classList.add('ready');
+  };
+
+  reelObserver?.disconnect();
+  reelObserver = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const s = e.target;
+      const v = s.querySelector('video');
+      if (e.isIntersecting) {
+        s.classList.add('active');
+        if (s.dataset.i !== undefined) {
+          const i = +s.dataset.i;
+          load(s); load(media[i + 1]);
+          count.textContent = `${i + 1} / ${media.length}`;
+          if (v) v.play().catch(() => {});
+        } else {
+          count.textContent = '';
+          if (s.classList.contains('slide-intro')) load(media[0]);
+        }
+      } else {
+        s.classList.remove('active');
+        if (v && !v.paused) v.pause();
+      }
+    }
+  }, { root: reel, threshold: 0.6 });
+  slides.forEach((s) => reelObserver.observe(s));
+
+  reel.addEventListener('keydown', (e) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ' ': 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key];
+    if (step) { e.preventDefault(); reel.scrollBy({ top: step * reel.clientHeight, behavior: 'smooth' }); }
+    if (e.key === 'Escape') location.hash = '#/';
+  });
+  reel.focus({ preventScroll: true });
 }
 
 const footer = () => `<footer><span class="heart">♥</span> ${esc(data.site.footer || '')} <span class="heart">♥</span><br><a href="/__logout">выйти</a></footer>`;
@@ -204,7 +264,7 @@ function route() {
   const slug = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   const a = slug && data.albums.find((x) => x.slug === slug);
   if (a) {
-    homeScroll = window.scrollY > 0 && !document.querySelector('.album-head') ? window.scrollY : homeScroll;
+    homeScroll = window.scrollY > 0 && !document.querySelector('.reel') ? window.scrollY : homeScroll;
     album(a);
     window.scrollTo(0, 0);
     document.title = `${a.title} · ${data.site.pageTitle || ''}`;

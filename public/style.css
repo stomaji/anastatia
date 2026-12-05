@@ -176,3 +176,70 @@ footer a { font-size: .85rem; opacity: .7; }
 
 .fade-in { animation: fadeIn .7s ease both; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ---------- album reel: one full-screen photo per swipe ---------- */
+body.reel-open { overflow: hidden; }
+.reel {
+  position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain;
+  scroll-snap-type: y mandatory; background: #1e1215; outline: none; scrollbar-width: none;
+}
+.reel::-webkit-scrollbar { display: none; }
+.slide {
+  position: relative; height: 100vh; height: 100dvh; overflow: hidden;
+  scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center;
+}
+.slide-media .bg {
+  position: absolute; inset: -60px; background: center / cover no-repeat;
+  filter: blur(36px) brightness(.5) saturate(1.2); transform: scale(1.1);
+}
+.slide-media img, .slide-media video {
+  position: relative; width: 100%; height: 100%; object-fit: contain;
+  opacity: 0; transform: scale(1.07); transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .7, .2, 1);
+}
+.slide-media.active.ready img, .slide-media.active.ready video { opacity: 1; transform: none; }
+.slide-media .cap {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0;
+  padding: 5rem 1.5rem calc(2.4rem + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(30, 18, 21, .8));
+  color: #fff; text-align: center; font-style: italic; line-height: 1.4;
+  font-size: clamp(1.25rem, 3.6vw, 1.7rem); text-shadow: 0 2px 12px rgba(0, 0, 0, .4);
+  opacity: 0; transform: translateY(18px); transition: opacity .8s ease .4s, transform .8s ease .4s;
+}
+.slide-media.active.ready .cap { opacity: 1; transform: none; }
+.slide-media video ~ .cap { pointer-events: none; padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+
+.slide-intro, .slide-outro {
+  background:
+    radial-gradient(circle at 15% 10%, #fde8ea 0, transparent 45%),
+    radial-gradient(circle at 85% 85%, #fbe6e0 0, transparent 45%), var(--bg);
+  text-align: center;
+}
+.intro-inner { padding: 2rem 1.5rem; max-width: 42rem; opacity: 0; transform: translateY(14px); transition: opacity .9s ease, transform .9s ease; }
+.slide.active .intro-inner { opacity: 1; transform: none; }
+.slide-intro h1 { font-family: var(--script); font-weight: 400; color: var(--rose-deep); font-size: clamp(3.2rem, 11vw, 5.5rem); line-height: 1.1; margin: 0; }
+.slide-intro .date { font-style: italic; color: var(--ink-soft); margin: .6rem 0 0; }
+.reel .album-note { margin: 1.2rem auto 0; font-size: 1.3rem; font-style: italic; line-height: 1.6; white-space: pre-line; color: var(--ink); }
+.hint { margin-top: 3rem; color: var(--rose-deep); letter-spacing: .25em; text-transform: uppercase; font-size: .8rem; }
+.hint span { display: block; font-size: 1.6rem; margin-top: .4rem; animation: nudge 1.8s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+.big-heart { font-size: 3.5rem; color: var(--rose); margin: 0; }
+.slide-outro .back { margin: 2rem 0 0; }
+
+.reel-back {
+  position: fixed; top: .8rem; left: .8rem; z-index: 35; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  display: grid; place-items: center; text-decoration: none; font-size: 1.3rem; color: var(--rose-deep);
+  background: rgba(255, 255, 255, .85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
+}
+.reel-count {
+  position: fixed; top: 1.45rem; right: 1rem; z-index: 35; color: #fff; font-size: .85rem; letter-spacing: .2em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+}
+@media (max-width: 520px) {
+  .reel-count { top: auto; bottom: calc(.8rem + env(safe-area-inset-bottom)); right: 0; left: 0; text-align: center; font-size: .75rem; opacity: .8; }
+  .player { left: auto; right: .8rem; transform: none; max-width: calc(100vw - 4.6rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-media img, .slide-media video, .slide-media .cap, .intro-inner { transition: opacity .3s ease; transform: none !important; }
+  .hint span { animation: none; }
+}
